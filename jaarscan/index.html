@@ -342,6 +342,16 @@ table.scan tr.vaag td { filter: blur(5px); user-select: none; }
   if (!form) return;
   var btn = form.querySelector('.btn');
   var sendErr = form.querySelector('.send-err');
+
+  try {
+    var gevraagd = new URLSearchParams(window.location.search).get('sector');
+    var sel = document.getElementById('js-sector');
+    if (gevraagd && sel) {
+      for (var i = 0; i < sel.options.length; i++) {
+        if (sel.options[i].value && sel.options[i].value === gevraagd) { sel.selectedIndex = i; break; }
+      }
+    }
+  } catch (e) {}
   var EMAIL = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
 
   function btwOk(v) {
