@@ -144,7 +144,29 @@ footer a:hover { color: var(--white); }
   .mob-cta { display: block; text-align: center; text-decoration: none; margin: -4px 0 30px; }
   footer { padding: 24px 16px; flex-direction: column; align-items: flex-start; }
 }
-.hero { min-height: 60vh; }
+.hero { min-height: 0; }
+section { padding: 60px 40px; }
+.inner { max-width: 1120px; margin: 0 auto; }
+.label { font-size: 11px; font-weight: 500; letter-spacing: 0.2em; text-transform: uppercase; color: var(--amber-dark); margin-bottom: 12px; }
+.title { font-family: 'Playfair Display', serif; font-size: clamp(24px, 3vw, 32px); font-weight: 600; color: var(--navy-dark); line-height: 1.2; margin-bottom: 6px; }
+.scan-top { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; flex-wrap: wrap; margin-bottom: 18px; }
+.scan-sub { font-size: 14.5px; color: var(--text-mid); }
+.btn-print { width: auto; padding: 12px 24px; }
+.scan-sam { font-size: 17px; color: var(--text-dark); font-weight: 400; margin-bottom: 18px; }
+.tabel-wrap { background: var(--white); border: 1px solid var(--border); border-radius: 6px; overflow-x: auto; margin-bottom: 28px; }
+table.scan { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+table.scan th { text-align: left; font-size: 11px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: var(--navy); padding: 13px 16px; border-bottom: 2px solid var(--amber); }
+table.scan td { padding: 11px 16px; border-top: 1px solid var(--border); vertical-align: top; }
+table.scan .r { text-align: right; white-space: nowrap; }
+table.scan a { color: var(--navy); }
+.sub-titel { font-family: 'Playfair Display', serif; font-size: 21px; font-weight: 600; color: var(--navy-dark); margin-bottom: 12px; }
+.scan-voet { font-size: 13px; color: var(--text-light); margin-bottom: 22px; }
+.scan-cta { background: var(--white); border-left: 3px solid var(--amber); padding: 16px 20px; font-size: 15px; color: var(--text-mid); }
+.scan-cta strong { color: var(--navy-dark); font-weight: 500; }
+.scan-cta a { color: var(--navy); }
+@media (max-width: 600px) { section { padding: 40px 16px; } table.scan { font-size: 13px; } table.scan th, table.scan td { padding: 9px 10px; } }
+@media print { nav, footer, .btn-print, .scan-cta, #hulp { display: none !important; } .hero { padding: 10px 0; background: none; } .hero h1, .hero .lead, .hero .eyebrow { color: #1A2332; } .hero::before { display: none; } body { background: #fff; } section { padding: 10px 0; } .tabel-wrap { border: none; overflow: visible; } tr { page-break-inside: avoid; } }
+
 .hero-inner { grid-template-columns: 1fr; max-width: 760px; }
 .lead a { color: var(--amber); }
 </style>
@@ -173,12 +195,125 @@ footer a:hover { color: var(--white); }
   <div class="hero-inner">
     <div>
       <p class="eyebrow">Jaarscan overheidsopdrachten</p>
-      <h1>Bedankt voor uw bestelling</h1>
-      <p class="lead">Is uw betaling gelukt, dan krijgt u uw jaarscan binnen een werkdag per mail, samen met de factuur via Peppol.</p>
-      <p class="lead">Ging er iets mis of brak u de betaling af? Dan is er niets aangerekend. U kan <a href="/jaarscan/#formulier">opnieuw bestellen</a> of mailen naar <a href="mailto:steven@mecheleconsultancy.be">steven@mecheleconsultancy.be</a>.</p>
+      <h1 id="kop">Bedankt voor uw bestelling</h1>
+      <p class="lead" id="melding">Even geduld, we kijken uw betaling na.</p>
+      <p class="lead" id="hulp" hidden>Ging er iets mis of brak u de betaling af? Dan is er niets aangerekend. U kan <a href="/jaarscan/#formulier">opnieuw bestellen</a> of mailen naar <a href="mailto:steven@mecheleconsultancy.be">steven@mecheleconsultancy.be</a>.</p>
     </div>
   </div>
 </header>
+
+<section id="scan" hidden>
+  <div class="inner">
+    <div class="scan-top">
+      <div>
+        <p class="label">Jaarscan</p>
+        <h2 class="title" id="scan-titel"></h2>
+        <p class="scan-sub" id="scan-sub"></p>
+      </div>
+      <button type="button" class="btn btn-print" id="print">Bewaar als pdf</button>
+    </div>
+    <p class="scan-sam" id="scan-sam"></p>
+    <div class="tabel-wrap">
+      <table class="scan">
+        <thead><tr><th>Waar</th><th>Wat</th><th class="r">Hoeveel</th><th class="r">Offertes</th></tr></thead>
+        <tbody id="gegund"></tbody>
+      </table>
+    </div>
+    <h3 class="sub-titel">Vandaag open</h3>
+    <div class="tabel-wrap">
+      <table class="scan">
+        <thead><tr><th>Waar</th><th>Wat</th><th class="r">Indienen tot</th></tr></thead>
+        <tbody id="open"></tbody>
+      </table>
+    </div>
+    <p class="scan-voet">Gegund volgens de publicaties die Mechele Consultancy opvolgt (het Europese platform TED en e-Procurement). Een opdracht staat bij de provincie van de opdrachtgever; opdrachten van federale en nationale opdrachtgevers en opdrachten boven 5 miljoen euro zijn weggelaten. Bedragen afgerond, excl. btw. Welke opdrachten bij uw bedrijf passen, ziet u in het bestek van elke opdracht.</p>
+    <div class="scan-cta">
+      <p><strong>Liever dat iemand elke week voor u kijkt?</strong> In de opvolging krijgt u enkel de opdrachten die bij uw bedrijf passen, met een korte fiche en advies om in te dienen of niet. Mail naar <a href="mailto:steven@mecheleconsultancy.be">steven@mecheleconsultancy.be</a>.</p>
+    </div>
+  </div>
+</section>
+
+<script>
+(function () {
+  var ENDPOINT = 'https://bgqeiwrpsgsuyomaygfa.supabase.co/functions/v1/jaarscan';
+  var t = new URLSearchParams(window.location.search).get('t') || '';
+  var melding = document.getElementById('melding');
+  var hulp = document.getElementById('hulp');
+  var pogingen = 0;
+
+  function cel(rij, tekst, rechts) {
+    var td = document.createElement('td');
+    td.textContent = tekst == null ? '' : String(tekst);
+    if (rechts) td.className = 'r';
+    rij.appendChild(td);
+    return td;
+  }
+  function toon(d) {
+    var s = d.scan;
+    document.getElementById('kop').textContent = 'Uw jaarscan staat klaar';
+    melding.textContent = 'Hieronder vindt u uw jaarscan. U krijgt de link ook per mail, de factuur volgt via Peppol.';
+    document.getElementById('scan-titel').textContent = s.sector.replace('/facilitair', '') + ', provincie ' + s.provincie;
+    document.getElementById('scan-sub').textContent = (d.bedrijf ? d.bedrijf + ', ' : '') + 'gegund van ' + s.van + ' tot ' + s.tot;
+    var sam = s.samenvatting || {};
+    var zin = sam.aantal + ' opdrachten gegund';
+    if (sam.gemiddeld_offertes) zin += ', gemiddeld ' + String(sam.gemiddeld_offertes).replace('.', ',') + ' offertes';
+    zin += '.';
+    if (sam.een_offerte) zin += ' Bij ' + sam.een_offerte + (sam.een_offerte === 1 ? ' opdracht' : ' opdrachten') + ' kwam maar een offerte binnen.';
+    if (sam.geen_offerte) zin += ' Bij ' + sam.geen_offerte + (sam.geen_offerte === 1 ? ' opdracht' : ' opdrachten') + ' kwam geen enkele offerte binnen.';
+    document.getElementById('scan-sam').textContent = zin;
+    var g = document.getElementById('gegund');
+    (s.gegund || []).forEach(function (r) {
+      var tr = document.createElement('tr');
+      cel(tr, r.waar); cel(tr, r.wat + (r.maand ? ' (' + r.maand + ')' : '')); cel(tr, r.hoeveel, true); cel(tr, r.offertes, true);
+      g.appendChild(tr);
+    });
+    if (!(s.gegund || []).length) { var tr0 = document.createElement('tr'); cel(tr0, 'Geen gunningen gevonden in deze periode.').colSpan = 4; g.appendChild(tr0); }
+    var o = document.getElementById('open');
+    (s.open || []).forEach(function (r) {
+      var tr = document.createElement('tr');
+      cel(tr, r.waar);
+      var td = cel(tr, '');
+      if (typeof r.link === 'string' && /^https:\/\//.test(r.link)) {
+        var a = document.createElement('a'); a.href = r.link; a.target = '_blank'; a.rel = 'noopener'; a.textContent = r.wat; td.appendChild(a);
+      } else { td.textContent = r.wat; }
+      cel(tr, r.tot, true);
+      o.appendChild(tr);
+    });
+    if (!(s.open || []).length) { var tr1 = document.createElement('tr'); cel(tr1, 'Vandaag staat er geen opdracht open.').colSpan = 3; o.appendChild(tr1); }
+    document.getElementById('scan').hidden = false;
+  }
+  function vraag() {
+    pogingen++;
+    fetch(ENDPOINT + '?t=' + encodeURIComponent(t))
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (d && d.ok && d.status === 'paid' && d.scan) return toon(d);
+        if (d && d.ok && ['canceled', 'expired', 'failed'].indexOf(d.status) >= 0) {
+          document.getElementById('kop').textContent = 'De betaling is niet gelukt';
+          melding.textContent = 'Er is niets aangerekend.';
+          hulp.hidden = false;
+          return;
+        }
+        if (d && d.ok && pogingen < 30) {
+          melding.textContent = 'Uw betaling wordt verwerkt. Dit duurt meestal enkele seconden.';
+          return setTimeout(vraag, 2000);
+        }
+        melding.textContent = 'Uw betaling is nog niet bevestigd. Zodra ze binnen is, krijgt u de link naar uw jaarscan per mail.';
+        hulp.hidden = false;
+      })
+      .catch(function () {
+        if (pogingen < 30) return setTimeout(vraag, 3000);
+        melding.textContent = 'We konden uw jaarscan nu niet ophalen. U krijgt de link per mail zodra uw betaling bevestigd is.';
+        hulp.hidden = false;
+      });
+  }
+  document.getElementById('print').addEventListener('click', function () { window.print(); });
+  if (/^[a-f0-9]{64}$/.test(t)) { vraag(); } else {
+    melding.textContent = 'Is uw betaling gelukt, dan krijgt u de link naar uw jaarscan per mail.';
+    hulp.hidden = false;
+  }
+})();
+</script>
 
 <footer>
   <div><strong>Mechele Consultancy</strong><br>Aanbestedingsbegeleiding voor Belgische kmo's</div>
