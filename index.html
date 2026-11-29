@@ -979,6 +979,7 @@ footer {
 .scan-buy { font-size: 15px; color: rgba(255,255,255,0.8); margin-top: 26px; padding-top: 20px; border-top: 1px solid rgba(255,255,255,0.12); }
 .scan-buy a { color: var(--amber); font-weight: 500; }
 .scan-note { font-size: 12px; color: rgba(255,255,255,0.4); line-height: 1.6; margin-top: 26px; }
+.scan-note + .scan-buy { margin-top: 20px; }
 
 /* VOORBEELD: een opdracht zoals ze in het wekelijkse overzicht per mail staat (titel, aanbesteder, tabel, toelichting) */
 .fiche { background: var(--white); }
@@ -1206,8 +1207,8 @@ Geen abonnement op een platform dat u zelf moet doorzoeken. Wij doen het voor u:
 </div>
 </div>
 </div>
-<p class="scan-buy">Liever de volledige lijst, met waar, wat, hoeveel en het aantal offertes? <a href="/jaarscan/">Bestel de jaarscan voor uw sector en provincie</a>, EUR 50 excl. btw.</p>
-<p class="scan-note">Telling op 17 november 2026 van de gunningen die sinds 17 november 2025 op het Europese platform TED gepubliceerd werden, vanaf EUR 10.000. Kleinere opdrachten komen daar nog bovenop. Een opdracht die over meerdere provincies loopt, telt in elke provincie mee. Het voorbeeld is waar mogelijk zo een kleinere opdracht, uit het Bulletin der Aanbestedingen.</p>
+<p class="scan-note">Telling op 17 november 2026 van de gunningen die sinds 17 november 2025 op het Europese platform TED gepubliceerd werden, vanaf EUR 10.000. Een opdracht die over meerdere provincies loopt, telt in elke provincie mee. Het voorbeeld komt waar mogelijk uit het Bulletin der Aanbestedingen.</p>
+<p class="scan-buy">Liever de volledige lijst, met waar, wat, hoeveel en het aantal offertes, ook uit het Bulletin der Aanbestedingen? <a href="/jaarscan/">Bestel de jaarscan voor uw sector en provincie</a>, EUR 50 excl. btw.</p>
 </div>
 </div>
 </section>
@@ -1682,7 +1683,7 @@ Aanbestedingsbegeleiding voor KMO's
     nEl.textContent = String(n);
     unit.textContent = 'gegunde opdrachten in ' + p + ', het voorbije jaar';
     if (n < 5) {
-      line(l1, '', 'Dit zijn enkel de grote opdrachten die Europees gepubliceerd werden. De kleinere komen daar nog bovenop.');
+      line(l1, '', 'Dit telt enkel de opdrachten die op het Europese platform gepubliceerd werden. De jaarscan toont ook die uit het Bulletin der Aanbestedingen.');
       l2.hidden = true;
     } else {
       if (weinig === 0) line(l1, '', 'Bij elke opdracht dongen minstens vier bedrijven mee.');
