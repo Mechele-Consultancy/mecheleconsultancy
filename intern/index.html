@@ -181,6 +181,12 @@ button.kb.actief[data-b="GO"] { background: var(--green); color: #06301B; border
 button.kb.actief[data-b="MAYBE"] { background: var(--gold); color: var(--navy); border-color: transparent; }
 button.kb.actief[data-b="SKIP"] { background: var(--red); color: #fff; border-color: transparent; }
 button:disabled { opacity: .5; cursor: wait; }
+.rfilter { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 10px; }
+.rfilter:empty { display: none; }
+button.rf { background: var(--panel2); color: var(--txt); border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; font-size: 13px; }
+button.rf .n { color: var(--mid); margin-left: 4px; }
+button.rf.actief { background: var(--gold); color: var(--navy); border-color: transparent; }
+button.rf.actief .n { color: var(--navy); }
 .urenin { display: inline-flex; gap: 6px; align-items: center; justify-content: flex-end; }
 .urenin input { width: 74px; background: rgba(0,0,0,.25); border: 1px solid var(--line); color: var(--txt); border-radius: 8px; padding: 6px 8px; font: inherit; text-align: right; }
 .urenin button { background: var(--panel2); color: var(--txt); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; font-size: 13px; }
@@ -385,7 +391,7 @@ a.kb { display: inline-block; text-decoration: none; background: var(--panel2); 
         <div class="c7 stack">
           <section class="card"><h3>Klantberichten <span class="muted" id="kb-teller"></span> <select id="kb-filter" aria-label="Filter per klant" style="font:inherit;font-size:13px;background:var(--panel2);color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:3px 8px"><option value="">Alle klanten</option></select></h3><div class="lijst" id="klantberichten"></div></section>
           <section class="card"><h3>Acties</h3><div class="lijst" id="acties"></div></section>
-          <section class="card"><h3>Radar: te beslissen <a href="https://docs.google.com/spreadsheets/d/166wgQIkOi7BX6W7dIWam7o8xc3lRXH8vttrhBTWIorU/edit" target="_blank" rel="noopener">Open de sheet</a></h3><div class="lijst" id="radar"></div></section>
+          <section class="card"><h3>Radar: te beslissen <a href="https://docs.google.com/spreadsheets/d/166wgQIkOi7BX6W7dIWam7o8xc3lRXH8vttrhBTWIorU/edit" target="_blank" rel="noopener">Open de sheet</a></h3><div class="rfilter" id="radar-filter"></div><div class="lijst" id="radar"></div></section>
           <section class="card"><h3>Wacht op gunning</h3><div class="lijst" id="gunning"></div></section>
         </div>
         <div class="c5 stack">
@@ -621,6 +627,49 @@ a.kb { display: inline-block; text-decoration: none; background: var(--panel2); 
   $('logout').addEventListener('click', afmelden);
   $('logout2').addEventListener('click', afmelden);
   $('refresh').addEventListener('click', laad);
+
+  // Radar: filter per klant en weergave (sinds 1/12/2026)
+  var radarLijst = [];
+  function radarKeuze() { try { return localStorage.getItem('radarKlant') || 'alle'; } catch (e) { return 'alle'; } }
+  function radarBewaar(v) { try { localStorage.setItem('radarKlant', v); } catch (e) {} }
+  function toonRadar() {
+    var per = {}, namen = {};
+    radarLijst.forEach(function (r) { var c = r.klantcode || '-'; per[c] = (per[c] || 0) + 1; namen[c] = r.klant || ''; });
+    var codes = Object.keys(per).sort();
+    var keuze = radarKeuze();
+    if (keuze !== 'alle' && !per[keuze]) keuze = 'alle';
+    $('radar-filter').innerHTML = codes.length > 1 ? ['alle'].concat(codes).map(function (c) {
+      var label = c === 'alle' ? 'Alle' : c + (namen[c] ? ' ' + namen[c] : '');
+      var n = c === 'alle' ? radarLijst.length : per[c];
+      return '<button type="button" class="rf' + (c === keuze ? ' actief' : '') + '" data-k="' + esc(c) + '">' + esc(label) + '<span class="n">' + n + '</span></button>';
+    }).join('') : '';
+    var lijst = keuze === 'alle' ? radarLijst : radarLijst.filter(function (r) { return (r.klantcode || '-') === keuze; });
+    $('radar').innerHTML = lijst.length ? lijst.map(function (r) {
+      var cls = r.beslissing === 'GO' ? 'ok' : r.beslissing === 'MAYBE' ? 'warn' : 'info';
+      var link = M.safeUrl(r.url);
+      var bst = '';
+      if (r.bestek_status === 'klaar') bst = ' | bestekscore ' + esc(r.bestek_score);
+      else if (r.bestek_status === 'niet_gevonden') bst = ' | bestek niet gevonden';
+      else if (r.bestek_status === 'login_nodig') bst = ' | bestek: aanmelden nodig';
+      else if (r.bestek_status === 'fout') bst = ' | bestek: ophalen mislukt';
+      else if (r.beslissing === 'GO' || r.beslissing === 'MAYBE') bst = ' | bestek nog te controleren';
+      var bron = M.safeUrl(r.bestek_bron);
+      return '<div class="it"><span class="dot p2"></span><div style="min-width:0;flex:1"><div class="t">' + (link ? '<a href="' + link + '" target="_blank" rel="noopener">' + esc(r.titel) + '</a>' : esc(r.titel)) + '</div>' +
+        '<div class="muted">' + esc(r.organisatie) + ' | ' + esc(r.klantcode || '') + ' ' + esc(r.klant || '') + ' | voorscore ' + esc(r.ai_score == null ? '-' : r.ai_score) + bst + '</div>' +
+        '<div style="margin-top:4px">' + tag(r.beslissing, cls) + ' ' + (r.aangeboden_op ? tag('aangeboden', 'info') + ' ' : '') + dagTag(r.deadline) + ' <span class="muted">' + esc(fmtDatum(r.deadline, true)) + '</span></div>' +
+        (r.bestek_status === 'klaar' && r.bestek_advies ? '<div style="margin-top:4px"><b>Bestek:</b> ' + esc(r.bestek_advies) + (r.bestek_knockouts ? ' <span class="muted">Knock-outs: ' + esc(r.bestek_knockouts) + '</span>' : '') + (bron ? ' <a href="' + bron + '" target="_blank" rel="noopener">bestek</a>' : '') + '</div>' : '') +
+        (r.ai_advies ? '<div class="muted" style="margin-top:4px">' + esc(r.ai_advies) + '</div>' : '') +
+        '<div class="keuze" data-id="' + esc(r.id) + '">' + ['GO', 'MAYBE', 'SKIP'].map(function (b) {
+          return '<button type="button" class="kb' + (r.beslissing === b ? ' actief' : '') + '" data-b="' + b + '">' + b + '</button>';
+        }).join('') + '<span class="kmsg muted"></span></div></div></div>';
+    }).join('') : '<div class="empty">Niets te beslissen.</div>';
+  }
+  $('radar-filter').addEventListener('click', function (e) {
+    var b = e.target.closest('button.rf');
+    if (!b) return;
+    radarBewaar(b.getAttribute('data-k'));
+    toonRadar();
+  });
 
   // Radar: GO / MAYBE / SKIP
   $('radar').addEventListener('click', async function (e) {
@@ -910,18 +959,9 @@ a.kb { display: inline-block; text-decoration: none; background: var(--panel2); 
       kpi({ cls: num(f.totalen && f.totalen.vervallen) ? 'g-red' : 'g-violet', icon: 'euro', l: 'Te factureren en vervallen', v: eur(factTotaal) || 'EUR 0', s: 'openstaand ' + (eur(f.totalen && f.totalen.openstaand) || 'EUR 0') })
     ].join('');
 
-    // Radar
-    $('radar').innerHTML = radar.length ? radar.map(function (r) {
-      var cls = r.beslissing === 'GO' ? 'ok' : r.beslissing === 'MAYBE' ? 'warn' : 'info';
-      var link = M.safeUrl(r.url);
-      return '<div class="it"><span class="dot p2"></span><div style="min-width:0;flex:1"><div class="t">' + (link ? '<a href="' + link + '" target="_blank" rel="noopener">' + esc(r.titel) + '</a>' : esc(r.titel)) + '</div>' +
-        '<div class="muted">' + esc(r.organisatie) + ' | ' + esc(r.klantcode || '') + ' ' + esc(r.klant || '') + ' | score ' + esc(r.ai_score == null ? '-' : r.ai_score) + '</div>' +
-        '<div style="margin-top:4px">' + tag(r.beslissing, cls) + ' ' + dagTag(r.deadline) + ' <span class="muted">' + esc(fmtDatum(r.deadline, true)) + '</span></div>' +
-        (r.ai_advies ? '<div class="muted" style="margin-top:4px">' + esc(r.ai_advies) + '</div>' : '') +
-        '<div class="keuze" data-id="' + esc(r.id) + '">' + ['GO', 'MAYBE', 'SKIP'].map(function (b) {
-          return '<button type="button" class="kb' + (r.beslissing === b ? ' actief' : '') + '" data-b="' + b + '">' + b + '</button>';
-        }).join('') + '<span class="kmsg muted"></span></div></div></div>';
-    }).join('') : '<div class="empty">Niets te beslissen.</div>';
+    // Radar, met filter per klant (sinds 1/12/2026)
+    radarLijst = radar;
+    toonRadar();
 
     // Wacht op gunning: ingediende dossiers met hun laatste nieuws, geen actie
     var ing = dossiers.filter(function (x) { return x.fase === 'gunning'; });
