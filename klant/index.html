@@ -328,10 +328,21 @@ ul.lijst { margin: 0; padding-left: 18px; color: var(--mid); font-size: 14px; }
 <script>
 (function () {
   'use strict';
-  var M = window.MC, sb = M.sb, $ = M.$, esc = M.esc, eur = M.eur, eurCent = M.eurCent, num = M.num;
+  var M = window.MC, sb = M.sb, $ = M.$, esc = M.esc, num = M.num;
+  // Bedragen voor de klant als "350 euro", nooit "EUR 350" (beslissing Steven 7/12/2026)
+  function eur(n) { return n == null || n === '' ? '' : Number(n).toLocaleString('nl-BE', { maximumFractionDigits: 0 }) + ' euro'; }
+  function eurCent(n) { return Number(n == null || n === '' ? 0 : n).toLocaleString('nl-BE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' euro'; }
+  function waardeHtml(minv, maxv, jaren) {
+    if (!minv && !maxv) return '';
+    var tot = esc(eur(minv)) + ' tot ' + esc(eur(maxv));
+    if (!jaren || Number(jaren) <= 0) return tot;
+    var j = Number(jaren);
+    return '<div>' + tot + ' <span class="muted">totaal, ' + esc(String(j).replace('.', ',')) + ' jaar</span></div>' +
+      '<div class="muted">' + esc(eur(minv / j)) + ' tot ' + esc(eur(maxv / j)) + ' per jaar</div>';
+  }
   var fmtDatum = M.fmtDatum, dagTag = M.dagTag, tag = M.tag, dagenTot = M.dagenTot;
   var MAIL = 'steven@mecheleconsultancy.be';
-  var STATUS = { lopend: ['in voorbereiding', 'info'], ingediend: ['ingediend', 'info'], gegund: ['gegund', 'ok'], niet_gegund: ['niet gegund', ''], afgebroken: ['afgebroken door de aanbesteder', ''], niet_ingediend: ['niet ingediend', ''], ingetrokken: ['niet ingediend', ''] };
+  var STATUS = { lopend: ['in voorbereiding', 'info'], ingediend: ['ingediend', 'info'], gegund: ['gegund', 'ok'], niet_gegund: ['niet gegund', ''], verloren: ['niet gegund', ''], gewonnen: ['gegund', 'ok'], afgebroken: ['afgebroken door de aanbesteder', ''], niet_ingediend: ['niet ingediend', ''], ingetrokken: ['niet ingediend', ''] };
   var FACTUUR = { gefactureerd: ['open', 'warn'], betaald: ['betaald', 'ok'] };
   var FORMULE = { tier1_maand: 'opvolging per maand', tier1_jaar: 'opvolging per jaar', vriendentarief: 'opvolging volgens onze afspraak', proef: 'proefdossier' };
   var ATTEST = { kbo_uittreksel: 'KBO-uittreksel', statuten: 'Statuten', jaarrekening: 'Jaarrekening', rsz: 'RSZ-attest', fiscaal: 'Fiscaal attest', uea: 'UEA', erkenning: 'Erkenning aannemer', vca: 'VCA', iso9001: 'ISO 9001', iso14001: 'ISO 14001', iso45001: 'ISO 45001', verzekering_ba: 'Verzekering BA', verzekering_beroeps: 'Beroepsaansprakelijkheid', sectorcertificaat: 'Sectorcertificaat', cv: 'CV', andere: 'Ander attest' };
@@ -388,7 +399,7 @@ ul.lijst { margin: 0; padding-left: 18px; color: var(--mid); font-size: 14px; }
       'stap_voor': 'Faites-le-moi savoir avant le {d}, j\u2019aurai alors le temps de bien préparer votre dossier.',
       'stap_dringend': 'L\u2019échéance approche : faites-le-moi savoir au plus vite.',
       'geen_opdracht': 'Aucun marché ne vous attend pour le moment. Dès qu\u2019un marché adapté paraît, vous recevez un e-mail avec la fiche et mon avis.',
-      'Voorbereiding': 'Préparation', 'Ingediend': 'Déposé', 'In beoordeling': 'En évaluation', 'Gunning': 'Attribution', 'in beoordeling': 'en évaluation',
+      'Voorbereiding': 'Préparation', 'Ingediend': 'Déposé', 'In beoordeling': 'En évaluation', 'Gunning': 'Attribution', 'Gegund': 'Attribué', 'Niet gegund': 'Non attribué', 'in beoordeling': 'en évaluation',
       'in voorbereiding': 'en préparation', 'ingediend': 'déposé', 'gegund': 'attribué', 'niet gegund': 'non attribué', 'afgebroken door de aanbesteder': 'annulé par le pouvoir adjudicateur', 'niet ingediend': 'non déposé',
       'ingediend op': 'déposé le', 'nog in te schatten': 'à estimer', 'vast': 'fixe', 'succesfee': 'prime de succès', 'volgens onze afspraak': 'selon notre accord',
       'Status': 'Statut', 'Geschatte waarde': 'Valeur estimée', 'Prijs begeleiding': 'Prix de l\u2019accompagnement', 'Biddossier openen': 'Ouvrir le dossier d\u2019offre',
@@ -441,7 +452,7 @@ ul.lijst { margin: 0; padding-left: 18px; color: var(--mid); font-size: 14px; }
       'stap_voor': 'Let me know before {d}, then I have enough time to prepare your bid properly.',
       'stap_dringend': 'The deadline is close: let me know as soon as possible.',
       'geen_opdracht': 'There is no tender waiting for you right now. As soon as a suitable tender appears, you receive an e-mail with the summary and my advice.',
-      'Voorbereiding': 'Preparation', 'Ingediend': 'Submitted', 'In beoordeling': 'Under evaluation', 'Gunning': 'Award', 'in beoordeling': 'under evaluation',
+      'Voorbereiding': 'Preparation', 'Ingediend': 'Submitted', 'In beoordeling': 'Under evaluation', 'Gunning': 'Award', 'Gegund': 'Awarded', 'Niet gegund': 'Not awarded', 'in beoordeling': 'under evaluation',
       'in voorbereiding': 'in preparation', 'ingediend': 'submitted', 'gegund': 'awarded', 'niet gegund': 'not awarded', 'afgebroken door de aanbesteder': 'cancelled by the contracting authority', 'niet ingediend': 'not submitted',
       'ingediend op': 'submitted on', 'nog in te schatten': 'to be estimated', 'vast': 'fixed', 'succesfee': 'success fee', 'volgens onze afspraak': 'as agreed',
       'Status': 'Status', 'Geschatte waarde': 'Estimated value', 'Prijs begeleiding': 'Support price', 'Biddossier openen': 'Open bid file',
@@ -827,15 +838,22 @@ ul.lijst { margin: 0; padding-left: 18px; color: var(--mid); font-size: 14px; }
     }).join('') : '<div class="empty">' + esc(t('geen_opdracht')) + '</div>';
 
     // Dossiers met stappen
-    $('dossiers').innerHTML = dos.length ? dos.map(function (x) {
+    // Afgesloten dossiers (gegund, niet gegund, afgebroken) onderaan, lopende bovenaan (7/12/2026)
+    var AFGESLOTEN = ['gegund', 'niet_gegund', 'verloren', 'gewonnen', 'afgebroken', 'niet_ingediend', 'ingetrokken'];
+    function isAf(x) { return !!x.gunning_resultaat || AFGESLOTEN.indexOf(x.status) >= 0; }
+    var dosVolg = dos.filter(function (x) { return !isAf(x); }).concat(dos.filter(isAf));
+    $('dossiers').innerHTML = dosVolg.length ? dosVolg.map(function (x) {
       // Een ingediend dossier met een statusbericht en zonder gunning staat in beoordeling: zelfde bron als de tijdlijn
       var inBeoordeling = x.status === 'ingediend' && x.klant_status && !x.gunning_resultaat;
-      var s = inBeoordeling ? ['in beoordeling', 'info'] : (STATUS[x.status] || [x.status, '']);
-      var stap = x.status === 'lopend' ? 0 : x.status === 'ingediend' ? (x.klant_status ? 2 : 1) : 3;
-      var namen = ['Voorbereiding', 'Ingediend', 'In beoordeling', 'Gunning'];
-      var waarde = M.waardeHtml(x.contractwaarde_min_eur, x.contractwaarde_max_eur, x.looptijd_jaren) || '<span class="muted">' + esc(t('nog in te schatten')) + '</span>';
+      // Uitslag gekend: de laatste stap toont Gegund of Niet gegund en staat afgevinkt
+      var uitslag = x.gunning_resultaat === 'gegund' || x.status === 'gegund' || x.status === 'gewonnen' ? 'gegund'
+        : (x.gunning_resultaat === 'niet_gegund' || x.status === 'niet_gegund' || x.status === 'verloren' ? 'niet_gegund' : null);
+      var s = inBeoordeling ? ['in beoordeling', 'info'] : uitslag ? STATUS[uitslag] : (STATUS[x.status] || [x.status, '']);
+      var stap = uitslag ? 4 : x.status === 'lopend' ? 0 : x.status === 'ingediend' ? (x.klant_status ? 2 : 1) : 3;
+      var namen = ['Voorbereiding', 'Ingediend', 'In beoordeling', uitslag === 'gegund' ? 'Gegund' : uitslag ? 'Niet gegund' : 'Gunning'];
+      var waarde = waardeHtml(x.contractwaarde_min_eur, x.contractwaarde_max_eur, x.looptijd_jaren) || '<span class="muted">' + esc(t('nog in te schatten')) + '</span>';
       var prijs = [x.dossierfee_eur ? t('vast') + ' ' + eur(x.dossierfee_eur) : '', x.succesfee_eur ? t('succesfee') + ' ' + eur(x.succesfee_eur) : (x.succesfee_pct ? t('succesfee') + ' ' + String(x.succesfee_pct).replace('.', ',') + '%' : '')].filter(Boolean).join(', ');
-      var datum = x.gunning_resultaat ? fmtDatum(x.gunning_datum) : x.ingediend_op ? (inBeoordeling ? t('ingediend op') + ' ' : '') + fmtDatum(x.ingediend_op) : fmtDatum(x.deadline, true);
+      var datum = uitslag ? fmtDatum(x.klant_status_op || x.gunning_datum) : x.gunning_resultaat ? fmtDatum(x.gunning_datum) : x.ingediend_op ? (inBeoordeling ? t('ingediend op') + ' ' : '') + fmtDatum(x.ingediend_op) : fmtDatum(x.deadline, true);
       return '<div class="dossier"><div class="t">' + esc(x.omschrijving) + '</div>' +
         '<div class="muted">' + esc(x.aanbesteder || '') + (x.dossiernummer ? ' | ' + esc(x.dossiernummer) : '') + '</div>' +
         '<div class="stappen">' + namen.map(function (nm, i) { return '<div class="stap' + (i < stap ? ' ok' : i === stap ? ' nu' : '') + '"><i></i>' + esc(t(nm)) + '</div>'; }).join('') + '</div>' +
