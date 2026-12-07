@@ -833,6 +833,17 @@ a.kb { display: inline-block; text-decoration: none; background: var(--panel2); 
     laadKlantberichten();
   });
 
+  // Melding gezien: weg uit Acties en Meldingen dossiers
+  $('app').addEventListener('click', async function (e) {
+    var btn = e.target.closest('button[data-melding]');
+    if (!btn) return;
+    var msg = btn.parentNode.querySelector('.kmsg');
+    btn.disabled = true; if (msg) msg.textContent = 'Opslaan...';
+    var res = await sb.rpc('melding_gezien_web', { p_id: btn.getAttribute('data-melding') });
+    if (res.error) { btn.disabled = false; if (msg) msg.textContent = 'Mislukt: ' + res.error.message; return; }
+    laad();
+  });
+
   // Uren bewaren (per dossier of per maand)
   $('app').addEventListener('click', async function (e) {
     var btn = e.target.closest('button.uren-save');
@@ -890,6 +901,11 @@ a.kb { display: inline-block; text-decoration: none; background: var(--panel2); 
     return function (melding) { return m[(melding.klantcode || '') + '|' + (melding.dossier || '')]; };
   }
 
+  /* Knop Gezien bij een dossiermelding (7/12/2026): zet ze op afgehandeld via melding_gezien_web */
+  function meldingKnop(m) {
+    return '<div class="keuze" style="margin-top:8px"><button type="button" class="kb" data-melding="' + esc(m.id) + '">Gezien</button> <span class="kmsg muted"></span></div>';
+  }
+
   /* ---------- TAB 1: VANDAAG ---------- */
   function renderVandaag(d) {
     var radar = d.radar || [], dossiers = d.dossiers || [], meldingen = d.meldingen || [];
@@ -907,7 +923,7 @@ a.kb { display: inline-block; text-decoration: none; background: var(--panel2); 
     var gunningInfo = [];
     meldingen.forEach(function (m) {
       if (faseVan(m) === 'gunning' && MELDING_ACTIE.indexOf(m.type) < 0) { gunningInfo.push(m); return; }
-      actie(0, tag(m.type, 'bad') + ' <span class="t">' + esc(m.klantcode || '') + ' ' + esc(m.dossier || '') + '</span><div class="muted">' + esc(m.impact || m.samenvatting || '') + '</div>');
+      actie(0, tag(m.type, 'bad') + ' <span class="t">' + esc(m.klantcode || '') + ' ' + esc(m.dossier || '') + '</span><div class="muted">' + esc(m.impact || m.samenvatting || '') + '</div>' + meldingKnop(m));
     });
     (f.vervallen || []).forEach(function (x) {
       actie(0, '<span class="t">Factuur ' + esc(x.factuurnummer || x.type) + ' ' + esc(x.klantcode) + ' is ' + esc(x.dagen_vervallen) + ' dagen vervallen</span><div class="muted">Herinnering sturen.</div>', eurCent(x.bedrag_eur));
@@ -1163,7 +1179,7 @@ a.kb { display: inline-block; text-decoration: none; background: var(--panel2); 
 
     // Meldingen
     $('meldingen').innerHTML = meldingen.length ? meldingen.map(function (m) {
-      return '<div class="it"><span class="dot p2"></span><div style="min-width:0;flex:1"><div class="t">' + tag(m.type, 'warn') + ' ' + esc(m.klantcode || '') + ' ' + esc(m.dossier || '') + '</div><div class="muted">' + esc(fmtDatum(m.datum, true)) + '</div><div style="margin-top:4px">' + esc(m.samenvatting || '') + '</div>' + (m.impact ? '<div class="muted" style="margin-top:4px">Impact: ' + esc(m.impact) + '</div>' : '') + '</div></div>';
+      return '<div class="it"><span class="dot p2"></span><div style="min-width:0;flex:1"><div class="t">' + tag(m.type, 'warn') + ' ' + esc(m.klantcode || '') + ' ' + esc(m.dossier || '') + '</div><div class="muted">' + esc(fmtDatum(m.datum, true)) + '</div><div style="margin-top:4px">' + esc(m.samenvatting || '') + '</div>' + (m.impact ? '<div class="muted" style="margin-top:4px">Impact: ' + esc(m.impact) + '</div>' : '') + meldingKnop(m) + '</div></div>';
     }).join('') : '<div class="empty">Geen open meldingen.</div>';
   }
 
