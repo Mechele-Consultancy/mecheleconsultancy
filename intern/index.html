@@ -628,6 +628,29 @@ a.kb { display: inline-block; text-decoration: none; background: var(--panel2); 
   $('logout2').addEventListener('click', afmelden);
   $('refresh').addEventListener('click', laad);
 
+  // Automatisch verversen (sinds 8/12/2026): elke 5 minuten en bij terugkeer naar het tabblad.
+  // Niet terwijl er iets ingevuld of aangevinkt is dat nog niet bewaard werd.
+  var autoLaatst = Date.now(), autoBezig = false;
+  function autoInvoerBezig() {
+    var a = document.activeElement;
+    if (a && (a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && a.type !== 'checkbox'))) return true;
+    var v = $('app').querySelectorAll('input[type="number"], input[type="checkbox"]');
+    for (var i = 0; i < v.length; i++) {
+      if (v[i].type === 'checkbox' ? v[i].checked !== v[i].defaultChecked : v[i].value !== v[i].defaultValue) return true;
+    }
+    var code = $('mn-klant').value, maand = $('mn-maand').value;
+    var n = mnLijst.filter(function (x) { return x.klantcode === code && String(x.maand).slice(0, 7) === maand; })[0];
+    var bewaard = String(n && n.tekst != null ? n.tekst : '').replace(/\r\n?/g, '\n');
+    return $('mn-tekst').value !== bewaard;
+  }
+  async function autoVervers() {
+    if (autoBezig || document.hidden || $('shell').classList.contains('hidden') || autoInvoerBezig()) return;
+    autoBezig = true;
+    try { await laad(); } catch (err) { if (window.console) console.error(err); } finally { autoBezig = false; }
+  }
+  setInterval(function () { if (Date.now() - autoLaatst >= 300000) autoVervers(); }, 30000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && Date.now() - autoLaatst >= 60000) autoVervers(); });
+
   // Radar: filter per klant en weergave (sinds 1/12/2026)
   var radarLijst = [];
   function radarKeuze() { try { return localStorage.getItem('radarKlant') || 'alle'; } catch (e) { return 'alle'; } }
@@ -862,6 +885,7 @@ a.kb { display: inline-block; text-decoration: none; background: var(--panel2); 
   });
 
   async function laad() {
+    autoLaatst = Date.now();
     $('stamp').textContent = 'Laden...';
     var res = await Promise.all([sb.rpc('dashboard_data'), sb.rpc('boekhouding_data')]);
     var d = res[0], b = res[1];
