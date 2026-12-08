@@ -187,6 +187,8 @@ button.rf { background: var(--panel2); color: var(--txt); border: 1px solid var(
 button.rf .n { color: var(--mid); margin-left: 4px; }
 button.rf.actief { background: var(--gold); color: var(--navy); border-color: transparent; }
 button.rf.actief .n { color: var(--navy); }
+.frl { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--dim); }
+.frl input, .frl select { font: inherit; font-size: 14px; background: var(--panel2); color: var(--txt); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; }
 .urenin { display: inline-flex; gap: 6px; align-items: center; justify-content: flex-end; }
 .urenin input { width: 74px; background: rgba(0,0,0,.25); border: 1px solid var(--line); color: var(--txt); border-radius: 8px; padding: 6px 8px; font: inherit; text-align: right; }
 .urenin button { background: var(--panel2); color: var(--txt); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; font-size: 13px; }
@@ -500,6 +502,24 @@ a.kb { display: inline-block; text-decoration: none; background: var(--panel2); 
           <div id="fact-abonnementen"></div>
         </section>
       </div>
+      <div class="row">
+        <section class="card c12"><h3>Factuur registreren <span class="muted">na het versturen in Accountable, ook als ze enkel via Peppol vertrok</span></h3>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">
+            <label class="frl">Nummer<input id="fr-nr" type="text" maxlength="12" placeholder="2026-006" style="width:110px"></label>
+            <label class="frl">Klant<select id="fr-klant"></select></label>
+            <label class="frl">Type<select id="fr-type"><option value="abonnement">abonnement</option><option value="dossierfee">dossierfee</option><option value="succesfee">succesfee</option><option value="screening">screening</option><option value="andere">andere</option></select></label>
+            <label class="frl hidden" id="fr-dossier-l">Dossier<select id="fr-dossier" style="max-width:320px"></select></label>
+            <label class="frl" id="fr-van-l">Periode van<input id="fr-van" type="date"></label>
+            <label class="frl" id="fr-tot-l">tot en met<input id="fr-tot" type="date"></label>
+            <label class="frl">Bedrag excl. btw<input id="fr-bedrag" type="number" min="0" step="0.01" inputmode="decimal" style="width:120px"></label>
+            <label class="frl">Factuurdatum<input id="fr-datum" type="date"></label>
+            <label class="frl">Vervaldag<input id="fr-verval" type="date"></label>
+            <label class="frl" style="flex:1 1 260px">Omschrijving (mag leeg)<input id="fr-oms" type="text" maxlength="200"></label>
+          </div>
+          <div style="margin-top:10px"><button type="button" class="kb" id="fr-bewaar">Registreren</button> <span class="kmsg muted" id="fr-msg"></span></div>
+          <div class="muted" style="margin-top:6px">Zet de factuur in de databank als gefactureerd. Een nummer dat al bestaat, wordt niet overschreven. Betaald zetten gebeurt hier niet.</div>
+        </section>
+      </div>
       <div class="row"><section class="card c12"><h3>Facturen</h3><div class="tbl" id="bh-facturen"></div></section></div>
       <div class="row"><section class="card c12"><h3>Kosten</h3><div class="tbl" id="bh-kosten"></div></section></div>
     </div>
@@ -634,7 +654,7 @@ a.kb { display: inline-block; text-decoration: none; background: var(--panel2); 
   function autoInvoerBezig() {
     var a = document.activeElement;
     if (a && (a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && a.type !== 'checkbox'))) return true;
-    var v = $('app').querySelectorAll('input[type="number"], input[type="checkbox"]');
+    var v = $('app').querySelectorAll('input[type="number"]:not(#fr-bedrag), input[type="checkbox"]');
     for (var i = 0; i < v.length; i++) {
       if (v[i].type === 'checkbox' ? v[i].checked !== v[i].defaultChecked : v[i].value !== v[i].defaultValue) return true;
     }
@@ -650,6 +670,86 @@ a.kb { display: inline-block; text-decoration: none; background: var(--panel2); 
   }
   setInterval(function () { if (Date.now() - autoLaatst >= 300000) autoVervers(); }, 30000);
   document.addEventListener('visibilitychange', function () { if (!document.hidden && Date.now() - autoLaatst >= 60000) autoVervers(); });
+
+  // Factuur registreren (sinds 8/12/2026): ook voor facturen die enkel via Peppol vertrokken en dus geen mail geven
+  var frDossiers = [], frTeFact = [], frNrAuto = '';
+  var FR_TYPE = { abonnement: 'Abonnement', dossierfee: 'Dossierbegeleiding', succesfee: 'Succesfee', screening: 'Screening', andere: 'Andere' };
+  function frVandaag() { return new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Brussels' }); }
+  function frPlus(d, n) { var t = new Date(d + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); }
+  function frToon() {
+    var type = $('fr-type').value, code = $('fr-klant').value, metDossier = type === 'dossierfee' || type === 'succesfee';
+    $('fr-dossier-l').classList.toggle('hidden', !metDossier);
+    $('fr-van-l').classList.toggle('hidden', type !== 'abonnement');
+    $('fr-tot-l').classList.toggle('hidden', type !== 'abonnement');
+    var sel = $('fr-dossier'), huidig = sel.value;
+    var lijst = frDossiers.filter(function (d) { return d.klantcode === code; });
+    sel.innerHTML = '<option value="">' + (lijst.length ? 'kies dossier' : 'geen dossier') + '</option>' +
+      lijst.map(function (d) { return '<option value="' + esc(d.id) + '">' + esc(String(d.omschrijving || '').slice(0, 70)) + '</option>'; }).join('');
+    if (huidig && lijst.some(function (d) { return d.id === huidig; })) sel.value = huidig;
+  }
+  function frVoorstel() {
+    var type = $('fr-type').value, code = $('fr-klant').value;
+    if (type === 'abonnement' && code) {
+      var l = frTeFact.filter(function (x) { return x.klantcode === code && x.type === 'abonnement'; })[0];
+      if (l) {
+        if (!$('fr-van').value && l.periode_start) $('fr-van').value = String(l.periode_start).slice(0, 10);
+        if (!$('fr-bedrag').value && l.bedrag_eur != null) $('fr-bedrag').value = num(l.bedrag_eur);
+      }
+    }
+    if (type === 'dossierfee' && $('fr-dossier').value) {
+      var d = frDossiers.filter(function (x) { return x.id === $('fr-dossier').value; })[0];
+      if (d && !$('fr-bedrag').value && d.dossierfee_eur != null) $('fr-bedrag').value = num(d.dossierfee_eur);
+    }
+  }
+  function frVul(dash, b) {
+    var kl = (dash.klanten || []).filter(function (k) { return k.klantcode !== 'MC-000'; });
+    var sel = $('fr-klant'), huidig = sel.value;
+    sel.innerHTML = '<option value="">kies klant</option>' + kl.map(function (k) { return '<option value="' + esc(k.klantcode) + '">' + esc(k.klantcode + ' ' + k.naam) + '</option>'; }).join('');
+    if (huidig) sel.value = huidig;
+    frDossiers = dash.dossiers || [];
+    frTeFact = (dash.facturatie || {}).te_factureren || [];
+    var jaar = frVandaag().slice(0, 4), max = 0;
+    (b.facturen || []).forEach(function (x) { var m = /^(\d{4})-(\d{3,4})$/.exec(x.factuurnummer || ''); if (m && m[1] === jaar) max = Math.max(max, Number(m[2])); });
+    var volgend = jaar + '-' + String(max + 1).padStart(3, '0');
+    if (!$('fr-nr').value || $('fr-nr').value === frNrAuto) $('fr-nr').value = volgend;
+    frNrAuto = volgend;
+    if (!$('fr-datum').value) $('fr-datum').value = frVandaag();
+    if (!$('fr-verval').value) $('fr-verval').value = frPlus($('fr-datum').value, 7);
+    frToon();
+  }
+  $('fr-klant').addEventListener('change', function () { frToon(); frVoorstel(); });
+  $('fr-type').addEventListener('change', function () { frToon(); frVoorstel(); });
+  $('fr-dossier').addEventListener('change', frVoorstel);
+  $('fr-bewaar').addEventListener('click', async function () {
+    var msg = $('fr-msg'), nr = $('fr-nr').value.trim(), code = $('fr-klant').value, type = $('fr-type').value;
+    var bedrag = Number(String($('fr-bedrag').value).replace(',', '.')), datum = $('fr-datum').value, verval = $('fr-verval').value;
+    var van = $('fr-van').value, tot = $('fr-tot').value, dossier = $('fr-dossier').value;
+    var metDossier = type === 'dossierfee' || type === 'succesfee';
+    if (!/^\d{4}-\d{3,4}$/.test(nr)) { msg.textContent = 'Nummer in de vorm 2026-006.'; return; }
+    if (!code) { msg.textContent = 'Kies een klant.'; return; }
+    if (!$('fr-bedrag').value || isNaN(bedrag) || bedrag <= 0) { msg.textContent = 'Vul het bedrag excl. btw in.'; return; }
+    if (!datum || !verval) { msg.textContent = 'Vul factuurdatum en vervaldag in.'; return; }
+    if (verval < datum) { msg.textContent = 'De vervaldag ligt voor de factuurdatum.'; return; }
+    if (type === 'abonnement' && !van) { msg.textContent = 'Vul bij een abonnement het begin van de periode in.'; return; }
+    if (type === 'abonnement' && tot && tot < van) { msg.textContent = 'Het einde van de periode ligt voor het begin.'; return; }
+    if (metDossier && !dossier && $('fr-dossier').options.length > 1) { msg.textContent = 'Kies het dossier.'; return; }
+    var d = metDossier && dossier ? frDossiers.filter(function (x) { return x.id === dossier; })[0] : null;
+    var oms = $('fr-oms').value.trim() || (FR_TYPE[type] + (d ? ' ' + d.omschrijving : ''));
+    if (!window.confirm('Factuur ' + nr + ' voor ' + code + ' registreren: ' + eurCent(bedrag) + ' excl. btw, ' + type + '?')) return;
+    var p = { factuurnummer: nr, klantcode: code, type: type, omschrijving: oms, bedrag_eur: String(bedrag), factuurdatum: datum, vervaldatum: verval,
+      opmerkingen: 'Geregistreerd via het dashboard op ' + fmtDatum(new Date().toISOString()) };
+    if (d) p.dossier_id = dossier;
+    if (type === 'abonnement') { p.periode_start = van; if (tot) p.periode_eind = tot; }
+    this.disabled = true; msg.textContent = 'Opslaan...';
+    var res = await sb.rpc('factuur_uit_mail', { p: p });
+    this.disabled = false;
+    if (res.error) { msg.textContent = 'Mislukt: ' + res.error.message; return; }
+    if (res.data && res.data.nieuw === false) { msg.textContent = 'Nummer ' + nr + ' bestaat al: niets gewijzigd.'; return; }
+    ['fr-nr', 'fr-bedrag', 'fr-oms', 'fr-van', 'fr-tot'].forEach(function (id) { $(id).value = ''; });
+    $('fr-dossier').value = '';
+    msg.textContent = 'Factuur ' + nr + ' geregistreerd.';
+    setTimeout(laad, 600);
+  });
 
   // Radar: filter per klant en weergave (sinds 1/12/2026)
   var radarLijst = [];
@@ -910,7 +1010,8 @@ a.kb { display: inline-block; text-decoration: none; background: var(--panel2); 
     var stappen = [
       ['Vandaag', function () { renderVandaag(dash); }],
       ['Overzicht', function () { renderOverzicht(dash); }],
-      ['Boekhouding', function () { renderBoekhouding(b.data || {}, dash.facturatie || {}); }]
+      ['Boekhouding', function () { renderBoekhouding(b.data || {}, dash.facturatie || {}); }],
+      ['Factuurformulier', function () { frVul(dash, b.data || {}); }]
     ];
     var fouten = [];
     stappen.forEach(function (s) { try { s[1](); } catch (err) { fouten.push(s[0]); if (window.console) console.error(err); } });
