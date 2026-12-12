@@ -330,8 +330,12 @@ ul.lijst { margin: 0; padding-left: 18px; color: var(--mid); font-size: 14px; }
   'use strict';
   var M = window.MC, sb = M.sb, $ = M.$, esc = M.esc, num = M.num;
   // Bedragen voor de klant als "350 euro", nooit "EUR 350" (beslissing Steven 7/12/2026)
-  function eur(n) { return n == null || n === '' ? '' : Number(n).toLocaleString('nl-BE', { maximumFractionDigits: 0 }) + ' euro'; }
-  function eurCent(n) { return Number(n == null || n === '' ? 0 : n).toLocaleString('nl-BE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' euro'; }
+  // Frans: "895 euros", met een gewone spatie als duizendtal (13/12/2026, nalezing Franse site)
+  function eurSuffix() { return TAAL === 'fr' ? ' euros' : ' euro'; }
+  function eurLoc() { return TAAL === 'fr' ? 'fr-BE' : 'nl-BE'; }
+  function eur(n) { return n == null || n === '' ? '' : Number(n).toLocaleString(eurLoc(), { maximumFractionDigits: 0 }).replace(/[\u00a0\u202f]/g, ' ') + eurSuffix(); }
+  function eurCent(n) { return Number(n == null || n === '' ? 0 : n).toLocaleString(eurLoc(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }).replace(/[\u00a0\u202f]/g, ' ') + eurSuffix(); }
+  function pctTxt(p) { return String(p).replace('.', ',') + (TAAL === 'fr' ? '\u00a0%' : '%'); }
   function waardeHtml(minv, maxv, jaren) {
     if (!minv && !maxv) return '';
     var tot = esc(eur(minv)) + ' tot ' + esc(eur(maxv));
@@ -340,7 +344,21 @@ ul.lijst { margin: 0; padding-left: 18px; color: var(--mid); font-size: 14px; }
     return '<div>' + tot + ' <span class="muted">totaal, ' + esc(String(j).replace('.', ',')) + ' jaar</span></div>' +
       '<div class="muted">' + esc(eur(minv / j)) + ' tot ' + esc(eur(maxv / j)) + ' per jaar</div>';
   }
-  var fmtDatum = M.fmtDatum, dagTag = M.dagTag, tag = M.tag, dagenTot = M.dagenTot;
+  var tag = M.tag, dagenTot = M.dagenTot;
+  // Datum met uur: Frans "25/01/2027 à 8 h 30", anders zoals in shared.js
+  function fmtDatum(d, metUur) {
+    if (!d) return TAAL === 'fr' ? 'pas de date' : TAAL === 'en' ? 'no date' : 'geen datum';
+    var r = M.fmtDatum(d, metUur);
+    if (metUur && TAAL === 'fr') r = r.replace(/,?\s+(\d{1,2}):(\d{2})$/, function (m, h, mi) { return ' \u00e0 ' + Number(h) + ' h ' + mi; });
+    return r;
+  }
+  function dagTag(d) {
+    var n = dagenTot(d);
+    if (n == null) return '<span class="tag">' + esc(t('geen deadline')) + '</span>';
+    var cls = n <= 2 ? 'bad' : n <= 7 ? 'warn' : 'info';
+    var txt = n < 0 ? t('verstreken') : n === 0 ? t('vandaag') : n + ' ' + t('dag_kort');
+    return '<span class="tag ' + cls + '">' + esc(txt) + '</span>';
+  }
   var MAIL = 'steven@mecheleconsultancy.be';
   var STATUS = { lopend: ['in voorbereiding', 'info'], ingediend: ['ingediend', 'info'], gegund: ['gegund', 'ok'], niet_gegund: ['niet gegund', ''], verloren: ['niet gegund', ''], gewonnen: ['gegund', 'ok'], afgebroken: ['afgebroken door de aanbesteder', ''], niet_ingediend: ['niet ingediend', ''], ingetrokken: ['niet ingediend', ''] };
   var FACTUUR = { gefactureerd: ['open', 'warn'], betaald: ['betaald', 'ok'] };
@@ -370,11 +388,11 @@ ul.lijst { margin: 0; padding-left: 18px; color: var(--mid); font-size: 14px; }
   var TAAL = 'nl';
   var TXT = {
     fr: {
-      'Uw klantpagina': 'Votre page client', 'Vernieuwen': 'Actualiser', 'Afmelden': 'Se déconnecter', 'Aanmelden': 'Se connecter',
-      'Uw klantpagina bij Mechele Consultancy.': 'Votre page client chez Mechele Consultancy.', 'Wachtwoord vergeten': 'Mot de passe oublié',
-      'Opdrachten': 'Marchés', 'Dossiers': 'Dossiers', 'Maandrapport': 'Rapport mensuel', 'Facturen': 'Factures', 'Uw gegevens': 'Vos données',
-      'Bericht aan Steven': 'Message à Steven', 'Voorgestelde opdrachten': 'Marchés proposés',
-      'intro_opdrachten': 'Des marchés qui correspondent à votre profil, chacun avec mon avis. Pour chaque marché, vous choisissez : le déposer vous-même, ou me confier l\u2019accompagnement au prix fixe indiqué.',
+      'Uw klantpagina': 'Espace client', 'Vernieuwen': 'Actualiser', 'Afmelden': 'Se déconnecter', 'Aanmelden': 'Se connecter',
+      'Uw klantpagina bij Mechele Consultancy.': 'Votre espace client chez Mechele Consultancy.', 'Wachtwoord vergeten': 'Mot de passe oublié',
+      'Opdrachten': 'Marchés', 'Dossiers': 'Dossiers', 'Maandrapport': 'Rapport mensuel', 'Facturen': 'Factures', 'Uw gegevens': 'Vos informations',
+      'Bericht aan Steven': 'Écrire à Steven', 'Voorgestelde opdrachten': 'Marchés proposés',
+      'intro_opdrachten': 'Les marchés qui correspondent à votre profil, chacun accompagné de mon avis. Pour chacun, à vous de choisir : remettre l\u2019offre vous-même ou me confier l\u2019accompagnement, au forfait indiqué.',
       'Dossiers in begeleiding': 'Dossiers accompagnés', 'intro_dossiers': 'Où en est chaque dossier, de la préparation à l\u2019attribution.',
       'intro_rapport': 'Tout ce que j\u2019ai examiné pour vous, aussi les mois sans marché adapté. Je ne propose que ce qui convient vraiment.',
       'Uw profiel': 'Votre profil', 'Nog aan te leveren': 'Encore à fournir', 'intro_ontbreekt': 'Avec ces documents, je peux cibler mieux et un dossier avance plus vite.',
@@ -382,22 +400,23 @@ ul.lijst { margin: 0; padding-left: 18px; color: var(--mid); font-size: 14px; }
       'intro_bericht': 'Une question sur un marché, un dossier ou autre chose ? Envoyez-la ici. Je réponds en général dans un jour ouvrable, par e-mail.',
       'Over': 'Concerne', 'Onderwerp': 'Objet', 'Bericht': 'Message', 'Versturen': 'Envoyer', 'Eerder verstuurd': 'Envoyés précédemment', 'Algemeen': 'Général',
       'Goeiemorgen': 'Bonjour', 'Goeiemiddag': 'Bonjour', 'Goedenavond': 'Bonsoir', 'klantcode': 'code client',
-      'Wachten op uw keuze': 'En attente de votre choix', 'opdracht(en) met mijn advies': 'marché(s) avec mon avis', 'geen openstaande keuze': 'aucun choix en attente',
+      'Wachten op uw keuze': 'En attente de votre décision', 'opdracht met mijn advies': 'marché avec mon avis', 'opdrachten met mijn advies': 'marchés avec mon avis', 'geen openstaande keuze': 'aucun choix en attente',
       'in voorbereiding of in beoordeling': 'en préparation ou en évaluation', 'geen lopend dossier': 'aucun dossier en cours',
-      'Gescreend deze maand': 'Examinés ce mois-ci', 'voorgesteld': 'proposé(s)', 'rapport volgt': 'rapport à suivre',
-      'Volgende deadline': 'Prochaine échéance', 'geen': 'aucune', 'dagen': 'jours', 'niets dringends': 'rien d\u2019urgent',
-      'in begeleiding': 'accompagné', 'deadline voorbij': 'échéance passée', 'uw keuze': 'votre choix', 'prijs na inschatting': 'prix après estimation',
-      'begeleiding gevraagd': 'accompagnement demandé', 'u dient zelf in': 'vous déposez vous-même', 'niet voor u': 'pas pour vous', 'interesse': 'intérêt',
+      'Gescreend deze maand': 'Marchés examinés ce mois-ci', 'voorgesteld': 'proposés', 'voorgesteld_1': 'proposé', 'voorgesteld_n': 'proposés', 'geen voorgesteld': 'aucun proposé', 'rapport volgt': 'rapport à suivre',
+      'Volgende deadline': 'Prochaine échéance', 'geen': 'aucune', 'over_dagen': 'dans {n} jours', 'over_1_dag': 'demain', 'geen deadline': 'pas d\u2019échéance', 'verstreken': 'échéance passée', 'vandaag': 'aujourd\u2019hui', 'dag_kort': 'j', 'niets dringends': 'rien d\u2019urgent',
+      'in begeleiding': 'accompagné', 'deadline voorbij': 'échéance passée', 'uw keuze': 'à vous de décider', 'prijs na inschatting': 'prix après estimation',
+      'begeleiding gevraagd': 'accompagnement demandé', 'u dient zelf in': 'vous remettez l\u2019offre', 'niet voor u': 'pas pour vous', 'interesse': 'intérêt',
       'U vroeg begeleiding. Ik bevestig per mail met de volgende stappen': 'Vous avez demandé l\u2019accompagnement. Je confirme par e-mail avec les prochaines étapes',
-      'U dient deze opdracht zelf in': 'Vous déposez ce marché vous-même', 'U gaf aan dat deze opdracht niet voor u is': 'Vous avez indiqué que ce marché ne vous convient pas', 'U toonde interesse': 'Vous avez montré de l\u2019intérêt',
-      'op': 'le', 'Keuze wijzigen': 'Modifier le choix', 'Ja, begeleid deze opdracht': 'Oui, accompagnez ce marché', 'Zelf indienen': 'Déposer moi-même',
+      'U dient deze opdracht zelf in': 'Vous remettez l\u2019offre vous-même', 'U gaf aan dat deze opdracht niet voor u is': 'Vous avez indiqué que ce marché ne vous convient pas', 'U toonde interesse': 'Vous avez montré de l\u2019intérêt',
+      'op': 'le', 'Keuze wijzigen': 'Modifier le choix', 'Ja, begeleid deze opdracht': 'Oui, accompagnez-moi', 'Zelf indienen': 'Je remets l\u2019offre moi-même',
       'Niet voor ons': 'Pas pour nous', 'Vraag stellen': 'Poser une question', 'Bevestigen': 'Confirmer',
       'Korte reden (optioneel), bv. te ver, te groot, geen erkenning': 'Raison courte (facultatif), p. ex. trop loin, trop grand, pas d\u2019agréation',
-      'Bekijk publicatie': 'Voir la publication', 'Bestek en documenten': 'Cahier des charges et documents', 'In mijn agenda': 'Dans mon agenda',
-      'geschatte waarde': 'valeur estimée', 'voorgesteld op': 'proposé le', 'indienen uiterlijk': 'à déposer au plus tard le', 'Mijn advies:': 'Mon avis :',
-      'Begeleiding:': 'Accompagnement :', 'excl. btw': 'hors TVA', 'Oorspronkelijke titel:': 'Titre original :',
-      'stap_voor': 'Faites-le-moi savoir avant le {d}, j\u2019aurai alors le temps de bien préparer votre dossier.',
-      'stap_dringend': 'L\u2019échéance approche : faites-le-moi savoir au plus vite.',
+      'Bekijk publicatie': 'Voir la publication', 'Bestek en documenten': 'Cahier spécial des charges et documents', 'In mijn agenda': 'Ajouter à mon agenda',
+      'geschatte waarde': 'valeur estimée', 'voorgesteld op': 'proposé le', 'indienen uiterlijk': 'offre à déposer au plus tard le', 'Mijn advies:': 'Mon avis :',
+      'Begeleiding:': 'Accompagnement :', 'excl. btw': 'hors TVA',
+      'prijs_vast': 'forfait de {f}', 'prijs_vast_fee': 'forfait de {f} + prime de succès de {p} sur le montant attribué', 'prijs_fee': 'prime de succès de {p} sur le montant attribué', 'Oorspronkelijke titel:': 'Titre original :', 'Referentie:': 'Référence :',
+      'stap_voor': 'Donnez-moi votre réponse avant le {d} : j\u2019aurai ainsi le temps de bien préparer votre dossier.',
+      'stap_dringend': 'L\u2019échéance approche : donnez-moi votre réponse au plus vite.',
       'geen_opdracht': 'Aucun marché ne vous attend pour le moment. Dès qu\u2019un marché adapté paraît, vous recevez un e-mail avec la fiche et mon avis.',
       'Voorbereiding': 'Préparation', 'Ingediend': 'Déposé', 'In beoordeling': 'En évaluation', 'Gunning': 'Attribution', 'Gegund': 'Attribué', 'Niet gegund': 'Non attribué', 'in beoordeling': 'en évaluation',
       'in voorbereiding': 'en préparation', 'ingediend': 'déposé', 'gegund': 'attribué', 'niet gegund': 'non attribué', 'afgebroken door de aanbesteder': 'annulé par le pouvoir adjudicateur', 'niet ingediend': 'non déposé',
@@ -418,9 +437,9 @@ ul.lijst { margin: 0; padding-left: 18px; color: var(--mid); font-size: 14px; }
       'Opdrachtgever': 'Donneur d\u2019ordre', 'attest goede uitvoering': 'attestation de bonne exécution', 'tot': 'au', 'Nog geen referenties geregistreerd.': 'Pas encore de références enregistrées.',
       'Stuk': 'Document', 'vervallen': 'expiré', 'vervalt binnenkort': 'expire bientôt', 'geldig': 'valable', 'geen vervaldatum': 'sans date d\u2019expiration', 'ontvangen': 'reçu',
       'Nog geen attesten of documenten geregistreerd.': 'Pas encore d\u2019attestations ou de documents enregistrés.',
-      'Nog geen berichten verstuurd.': 'Pas encore de messages envoyés.', '(keuze bij een opdracht)': '(choix sur un marché)', 'Stand': 'Situation au',
+      'Nog geen berichten verstuurd.': 'Pas encore de messages envoyés.', '(keuze bij een opdracht)': '(choix sur un marché)', 'Stand': 'Mis à jour le',
       'doc_sturen': 'Envoyer un document ? Envoyez-le à <a href="mailto:steven@mecheleconsultancy.be">steven@mecheleconsultancy.be</a> avec votre code client dans l\u2019objet, il arrivera directement dans votre dossier.',
-      'contact': 'Des questions ? Un court e-mail à <a href="mailto:steven@mecheleconsultancy.be">steven@mecheleconsultancy.be</a> suffit. Steven Mechele, +32 495 79 44 26'
+      'contact': 'Une question ? Écrivez à <a href="mailto:steven@mecheleconsultancy.be">steven@mecheleconsultancy.be</a> ou appelez Steven Mechele au +32 495 79 44 26.'
     },
     en: {
       'Uw klantpagina': 'Your client page', 'Vernieuwen': 'Refresh', 'Afmelden': 'Sign out', 'Aanmelden': 'Sign in',
@@ -448,7 +467,10 @@ ul.lijst { margin: 0; padding-left: 18px; color: var(--mid); font-size: 14px; }
       'Korte reden (optioneel), bv. te ver, te groot, geen erkenning': 'Short reason (optional), e.g. too far, too large, no accreditation',
       'Bekijk publicatie': 'View publication', 'Bestek en documenten': 'Specifications and documents', 'In mijn agenda': 'Add to my calendar',
       'geschatte waarde': 'estimated value', 'voorgesteld op': 'proposed on', 'indienen uiterlijk': 'submit by', 'Mijn advies:': 'My advice:',
-      'Begeleiding:': 'Support:', 'excl. btw': 'excl. VAT', 'Oorspronkelijke titel:': 'Original title:',
+      'Begeleiding:': 'Support:', 'excl. btw': 'excl. VAT', 'Oorspronkelijke titel:': 'Original title:', 'Referentie:': 'Reference:',
+      'opdracht met mijn advies': 'tender with my advice', 'opdrachten met mijn advies': 'tenders with my advice', 'voorgesteld_1': 'proposed', 'voorgesteld_n': 'proposed', 'geen voorgesteld': 'none proposed',
+      'over_dagen': 'in {n} days', 'over_1_dag': 'tomorrow', 'geen deadline': 'no deadline', 'verstreken': 'passed', 'vandaag': 'today', 'dag_kort': 'd',
+      'prijs_vast': 'fixed {f}', 'prijs_vast_fee': 'fixed {f} + {p} success fee on the awarded value', 'prijs_fee': '{p} success fee on the awarded value',
       'stap_voor': 'Let me know before {d}, then I have enough time to prepare your bid properly.',
       'stap_dringend': 'The deadline is close: let me know as soon as possible.',
       'geen_opdracht': 'There is no tender waiting for you right now. As soon as a suitable tender appears, you receive an e-mail with the summary and my advice.',
@@ -482,6 +504,9 @@ ul.lijst { margin: 0; padding-left: 18px; color: var(--mid); font-size: 14px; }
       'intro_ontbreekt': 'Met deze stukken kan ik gerichter screenen en gaat een dossier sneller.',
       'intro_bericht': 'Een vraag over een opdracht, een dossier of iets anders? Stuur het hier. Ik antwoord doorgaans binnen een werkdag, per e-mail.',
       'stap_voor': 'Laat het mij weten voor {d}, dan heb ik genoeg tijd om uw dossier goed op te maken.',
+      'opdracht met mijn advies': 'opdracht met mijn advies', 'opdrachten met mijn advies': 'opdrachten met mijn advies', 'voorgesteld_1': 'voorgesteld', 'voorgesteld_n': 'voorgesteld', 'geen voorgesteld': 'geen voorgesteld',
+      'over_dagen': 'over {n} dagen', 'over_1_dag': 'morgen', 'geen deadline': 'geen deadline', 'verstreken': 'verstreken', 'vandaag': 'vandaag', 'dag_kort': 'd',
+      'prijs_vast': '{f} vast', 'prijs_vast_fee': '{f} vast + {p} succesfee op de gegunde waarde', 'prijs_fee': '{p} succesfee op de gegunde waarde',
       'stap_dringend': 'De deadline is dichtbij: laat het mij zo snel mogelijk weten.',
       'geen_opdracht': 'Er staat op dit moment geen opdracht voor u klaar. Zodra er een passende opdracht verschijnt, krijgt u een mail met de fiche en mijn advies.',
       'rapport_leeg': 'Het eerste rapport verschijnt na de eerste maand opvolging.',
@@ -516,6 +541,7 @@ ul.lijst { margin: 0; padding-left: 18px; color: var(--mid); font-size: 14px; }
     try { localStorage.setItem('mc_taal', TAAL); } catch (err) { /* prive venster */ }
     pasTaalToe();
     if (laatsteRuw && laatsteRuw.klant) render(laatsteRuw);
+    if (laatsteRuw && laatsteRuw.gegenereerd) $('stamp').textContent = t('Stand') + ' ' + fmtDatum(laatsteRuw.gegenereerd, true);
   });
   kiesTaal([]);
 
@@ -766,7 +792,7 @@ ul.lijst { margin: 0; padding-left: 18px; color: var(--mid); font-size: 14px; }
         return '<tr><td style="white-space:nowrap">' + esc(fmtDatum(b.datum, true)) + '</td><td>' + esc(b.onderwerp) + (b.soort === 'reactie' ? ' <span class="muted">' + esc(t('(keuze bij een opdracht)')) + '</span>' : '') + '</td></tr>';
       }).join('') + '</tbody></table>' : '<div class="empty">' + esc(t('Nog geen berichten verstuurd.')) + '</div>';
     var voornaam = String(k.contactpersoon || '').trim().split(/\s+/)[0];
-    $('groet').innerHTML = esc(groet()) + (voornaam ? ', <em>' + esc(voornaam) + '</em>' : '');
+    $('groet').innerHTML = esc(groet()) + (voornaam ? (TAAL === 'fr' ? ' ' : ', ') + '<em>' + esc(voornaam) + '</em>' : '');
     $('bedrijf').textContent = (k.naam || '') + (k.klantcode ? ' | ' + t('klantcode') + ' ' + k.klantcode : '');
 
     // Kerncijfers
@@ -779,10 +805,10 @@ ul.lijst { margin: 0; padding-left: 18px; color: var(--mid); font-size: 14px; }
       .concat(open.filter(function (o) { return o.klant_reactie !== 'geen_interesse'; })).map(function (x) { return x.deadline; }).sort()[0];
     var keuzeNodig = open.filter(function (o) { return !o.klant_reactie; });
     $('tegels').innerHTML = [
-      tegel(t('Wachten op uw keuze'), keuzeNodig.length, keuzeNodig.length ? t('opdracht(en) met mijn advies') : t('geen openstaande keuze'), keuzeNodig.length ? 'goud' : ''),
+      tegel(t('Wachten op uw keuze'), keuzeNodig.length, keuzeNodig.length ? t(keuzeNodig.length === 1 ? 'opdracht met mijn advies' : 'opdrachten met mijn advies') : t('geen openstaande keuze'), keuzeNodig.length ? 'goud' : ''),
       tegel(t('Dossiers in begeleiding'), lopend.length, lopend.length ? t('in voorbereiding of in beoordeling') : t('geen lopend dossier')),
-      tegel(t('Gescreend deze maand'), deze ? num(deze.gescreend) : 0, deze ? num(deze.aangeboden) + ' ' + t('voorgesteld') : t('rapport volgt')),
-      tegel(t('Volgende deadline'), komend ? fmtDatum(komend) : t('geen'), komend ? (dagenTot(komend) + ' ' + t('dagen')) : t('niets dringends'))
+      tegel(t('Gescreend deze maand'), deze ? num(deze.gescreend) : 0, deze ? (num(deze.aangeboden) === 0 ? t('geen voorgesteld') : num(deze.aangeboden) + ' ' + t(num(deze.aangeboden) === 1 ? 'voorgesteld_1' : 'voorgesteld_n')) : t('rapport volgt')),
+      tegel(t('Volgende deadline'), komend ? fmtDatum(komend) : t('geen'), komend ? (dagenTot(komend) === 1 ? t('over_1_dag') : dagenTot(komend) === 0 ? t('vandaag') : t('over_dagen', { n: dagenTot(komend) })) : t('niets dringends'))
     ].join('');
 
     // Opdrachten
@@ -793,7 +819,7 @@ ul.lijst { margin: 0; padding-left: 18px; color: var(--mid); font-size: 14px; }
       var cls = o.dossier_id ? ' klaar' : voorbij ? ' voorbij' : '';
       var stand = o.dossier_id ? tag(t('in begeleiding'), 'ok') : (voorbij ? tag(t('deadline voorbij')) : tag(t('uw keuze'), 'warn'));
       var pr = o.prijs || {};
-      var prijs = pr.dossierfee_eur ? eur(pr.dossierfee_eur) + ' ' + t('vast') + (pr.succesfee_pct ? ' + ' + String(pr.succesfee_pct).replace('.', ',') + '% ' + t('succesfee') : '')
+      var prijs = pr.dossierfee_eur ? t(pr.succesfee_pct ? 'prijs_vast_fee' : 'prijs_vast', { f: eur(pr.dossierfee_eur), p: pctTxt(pr.succesfee_pct || 0) })
         : pr.tekst === 'volgens onze afspraak' ? t('volgens onze afspraak') : pr.tekst === 'op offerte' ? t('op offerte') : t('prijs na inschatting');
       var keuzeOpen = !o.dossier_id && !voorbij;
       var rx = o.klant_reactie && REACTIE[o.klant_reactie];
@@ -826,10 +852,12 @@ ul.lijst { margin: 0; padding-left: 18px; color: var(--mid); font-size: 14px; }
         (M.safeUrl(o.documenten_url) ? '<a href="' + M.safeUrl(o.documenten_url) + '" target="_blank" rel="noopener">' + esc(t('Bestek en documenten')) + '</a>' : '') +
         (!voorbij && o.deadline ? '<a href="#" data-act="ics" data-id="' + esc(o.id) + '">' + esc(t('In mijn agenda')) + '</a>' : '');
       var titel = o.klant_titel || zinTitel(o.titel);
-      var orig = titel !== o.titel ? '<div class="orig">' + esc(t('Oorspronkelijke titel:')) + ' ' + esc(o.titel) + '</div>' : '';
+      // Een "titel" zonder spaties met / of - is een referentie, geen titel
+      var isRef = /^[^\s]+$/.test(String(o.titel || '')) && /[\/_-]/.test(String(o.titel || ''));
+      var orig = titel !== o.titel ? '<div class="orig">' + esc(t(isRef ? 'Referentie:' : 'Oorspronkelijke titel:')) + ' ' + esc(o.titel) + '</div>' : '';
       return '<div class="opdracht' + cls + '" data-opdracht="' + esc(o.id) + '"><div class="t">' + (link ? '<a href="' + link + '" target="_blank" rel="noopener">' + esc(titel) + '</a>' : esc(titel)) + '</div>' + orig +
         '<div class="muted">' + esc(o.organisatie || '') + (o.raming_eur ? ' | ' + esc(t('geschatte waarde')) + ' ' + esc(eur(o.raming_eur)) : '') + (o.aangeboden_op ? ' | ' + esc(t('voorgesteld op')) + ' ' + esc(fmtDatum(o.aangeboden_op)) : '') + '</div>' +
-        '<div class="rij">' + stand + ' ' + dagTag(o.deadline) + ' <span class="muted">' + esc(t('indienen uiterlijk')) + ' ' + esc(fmtDatum(o.deadline, true)) + '</span></div>' +
+        '<div class="rij">' + stand + ' ' + (voorbij ? '' : dagTag(o.deadline)) + ' <span class="muted">' + esc(t('indienen uiterlijk')) + ' ' + esc(fmtDatum(o.deadline, true)) + '</span></div>' +
         (o.advies ? '<div class="advies"><b>' + esc(t('Mijn advies:')) + '</b> ' + esc(o.advies) + '</div>' : '') +
         stapnu +
         (bronnen ? '<div class="bronnen">' + bronnen + '</div>' : '') +
@@ -852,7 +880,9 @@ ul.lijst { margin: 0; padding-left: 18px; color: var(--mid); font-size: 14px; }
       var stap = uitslag ? 4 : x.status === 'lopend' ? 0 : x.status === 'ingediend' ? (x.klant_status ? 2 : 1) : 3;
       var namen = ['Voorbereiding', 'Ingediend', 'In beoordeling', uitslag === 'gegund' ? 'Gegund' : uitslag ? 'Niet gegund' : 'Gunning'];
       var waarde = waardeHtml(x.contractwaarde_min_eur, x.contractwaarde_max_eur, x.looptijd_jaren) || '<span class="muted">' + esc(t('nog in te schatten')) + '</span>';
-      var prijs = [x.dossierfee_eur ? t('vast') + ' ' + eur(x.dossierfee_eur) : '', x.succesfee_eur ? t('succesfee') + ' ' + eur(x.succesfee_eur) : (x.succesfee_pct ? t('succesfee') + ' ' + String(x.succesfee_pct).replace('.', ',') + '%' : '')].filter(Boolean).join(', ');
+      var prijs = x.succesfee_eur ? [x.dossierfee_eur ? t('prijs_vast', { f: eur(x.dossierfee_eur) }) : '', t('succesfee') + ' ' + eur(x.succesfee_eur)].filter(Boolean).join(', ')
+        : x.dossierfee_eur ? t(x.succesfee_pct ? 'prijs_vast_fee' : 'prijs_vast', { f: eur(x.dossierfee_eur), p: pctTxt(x.succesfee_pct || 0) })
+        : x.succesfee_pct ? t('prijs_fee', { p: pctTxt(x.succesfee_pct) }) : '';
       var datum = uitslag ? fmtDatum(x.klant_status_op || x.gunning_datum) : x.gunning_resultaat ? fmtDatum(x.gunning_datum) : x.ingediend_op ? (inBeoordeling ? t('ingediend op') + ' ' : '') + fmtDatum(x.ingediend_op) : fmtDatum(x.deadline, true);
       return '<div class="dossier"><div class="t">' + esc(x.omschrijving) + '</div>' +
         '<div class="muted">' + esc(x.aanbesteder || '') + (x.dossiernummer ? ' | ' + esc(x.dossiernummer) : '') + '</div>' +
